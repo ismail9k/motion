@@ -27,7 +27,7 @@ You don't need to do any of these by hand. This table shows where each one lives
 
 - **One brand.** The course leaves look and color to you. This skill takes every color, font, radius and easing from the [9k identity](identity.md), and references only set pacing and camera.
 - **A questionnaire.** Three short rounds replace the long prompt. You answer, it writes the brief.
-- **9k-montage.** The course covers films made from scratch. 9k-montage applies the same engine to editing your own footage: cuts, captions, graphics timed to your words, and sound.
+- **9k-montage.** The course covers films made from scratch. 9k-montage edits your own footage in the same style: cuts, captions, graphics timed to your words, and sound. New montages are built on HyperFrames instead of this engine.
 
 ## How to read the article
 
