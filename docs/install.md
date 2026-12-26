@@ -1,6 +1,6 @@
 # Install
 
-This guide gets `9k-motion` and `9k-montage` running in your coding agent. It takes about 10 minutes, most of it waiting for downloads.
+This guide gets `9k-motion` and `9k-montage` running in your coding agent. It takes about 10 minutes, most of it waiting for downloads. For what `9k-trial-reels` and `9k-reel-cover` also need, see [Requirements](../README.md#requirements).
 
 **You need an agent with a shell.** The skills write code, render it in a headless browser, run ffmpeg and look at the frames they produced. Claude Code, Codex and other terminal agents can do that. The Claude chat apps (claude.ai, Claude Desktop chat) cannot render, so the skills won't work there.
 
@@ -51,9 +51,9 @@ With the [Skills CLI](https://github.com/vercel-labs/skills):
 npx skills add ismail9k/motion
 ```
 
-It asks which skills to install and which agents to install them for. Pick **both skills**: 9k-montage copies its engine and brand files from 9k-motion, so it fails on its own.
+It asks which skills to install and which agents to install them for. Pick **9k-motion and 9k-montage** together: 9k-montage copies its engine and brand files from 9k-motion, so it fails on its own.
 
-To install both for Claude Code, for every project, without the prompts:
+To install all four for Claude Code, for every project, without the prompts:
 
 ```bash
 npx skills add ismail9k/motion -g -y --skill '*' -a claude-code
