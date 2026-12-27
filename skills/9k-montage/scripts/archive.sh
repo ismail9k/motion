@@ -17,7 +17,7 @@ LIVE=""; [ "$(cd "$DEST" && pwd -P)" = "$(pwd -P)" ] && LIVE=1
 [ -n "$LIVE" ] || rsync -aL --delete \
   --exclude node_modules --exclude .DS_Store \
   --exclude 'work/overlay' --exclude 'work/overlay.empty.png' --exclude 'work/cut.mov' --exclude 'work/cut.proxy.mp4' \
-  --exclude 'work/*.wav' --exclude 'work/*.png' --exclude 'out/stills' --exclude 'out/preview-*' \
+  --exclude 'work/*.wav' --exclude 'work/*.gray' --exclude 'work/*.png' --exclude 'out/stills' --exclude 'out/preview-*' \
   --exclude 'studio/.hyperframes' --exclude 'studio/.thumbnails' --exclude 'studio/assets/footage.mp4' --exclude 'studio/renders' \
   --exclude README.md \
   ./ "$DEST/"

@@ -2,7 +2,8 @@
 # requires-python = ">=3.12"
 # dependencies = ["torch==2.16.0", "torchvision", "transformers==4.57.1", "einops", "kornia", "timm", "numpy", "opencv-python-headless"]
 # ///
-# uv run course/birefnet.py matte FOOTAGE RAW   BiRefNet alpha of every frame -> RAW, raw gray. About 1 s a frame; run it again to resume.
+# uv run course/birefnet.py matte FOOTAGE RAW [19.45-25.6,40-52.1]   BiRefNet alpha -> RAW, raw gray, only in those seconds (default: all).
+# About 1 s a frame. A frame that RAW already has is kept, so run it again to resume or to add seconds. Delete RAW after a new cut.
 # uv run course/birefnet.py clean FOOTAGE RAW HEAD.webm [TOP]   removes smudges and bits of chair, writes the transparent video
 # TOP: clean only the rows above this one, a little below the window's top edge (700 suits the course theme; default: every row).
 # The camera must not move: the chair is recognised by what the empty background looks like.
@@ -13,28 +14,37 @@ def size(src):
     return int(w),int(h),r
 MODEL,REV='ZhengPeng7/BiRefNet_HR-matting','235c7cfcaf922db398d9ef61365f7709dea159f0'   # MIT; the revision is pinned because it runs its own code
 
-def matte(src,raw):
+def matte(src,raw,ranges=None):
     import numpy as np,torch,torch.nn.functional as F
     from transformers import AutoModelForImageSegmentation
-    W,H,_=size(src); N=W*H
+    W,H,fps=size(src); N=W*H; a,b=map(int,fps.split('/')); fps=a/b
+    n=int(subprocess.check_output(['ffprobe','-v','error','-count_packets','-select_streams','v:0','-show_entries','stream=nb_read_packets','-of','csv=p=0',src],text=True).strip().strip(','))
+    want=np.ones(n,bool)
+    if ranges:
+        want[:]=False
+        for r in ranges.split(','): s,e=map(float,r.split('-')); assert e>s,r; want[max(0,int(s*fps)-3):int(e*fps)+4]=True   # 3 spare frames each side
+    if not os.path.exists(raw): open(raw,'wb').truncate(n*N)   # sparse: skipped frames take no disk space
+    assert os.path.getsize(raw)==n*N,f'{raw} belongs to another cut: delete it'
+    out=np.memmap(raw,np.uint8,'r+',shape=(n,H,W)); todo=want&~np.array([out[i,::8,::8].any() for i in range(n)])
+    print(f'{todo.sum()} frames to do, {want.sum()-todo.sum()} already done, {n-want.sum()} skipped',flush=True)
+    if not todo.any(): return print(f'done: {n} frames',flush=True)
     torch.mps.set_per_process_memory_fraction(.6)
     m=AutoModelForImageSegmentation.from_pretrained(MODEL,revision=REV,trust_remote_code=True).to('mps').eval().half()
     mean,std=(torch.tensor(v,device='mps').view(1,3,1,1) for v in((.485,.456,.406),(.229,.224,.225)))
-    done=os.path.getsize(raw)//N if os.path.exists(raw) else 0
-    p=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE); t=time.time(); i=0
-    with open(raw,'ab') as f,torch.no_grad():
-        f.truncate(done*N)
+    p=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE); t=time.time(); i=k=0
+    with torch.no_grad():
         while len(b:=p.stdout.read(N*3))==N*3:
             i+=1
-            if i<=done: continue
+            if i>n or not todo[i-1]: continue
             x=torch.from_numpy(np.frombuffer(b,np.uint8).copy()).to('mps').view(1,H,W,3).permute(0,3,1,2).float()/255
             x=(F.interpolate(x,(2048,2048),mode='bilinear')-mean)/std
             a=F.interpolate(m(x.half())[-1].sigmoid().float(),(H,W),mode='bilinear')[0,0]
             assert torch.isfinite(a).all(),f'bad matte at frame {i-1}'
-            f.write((a*255).round().byte().cpu().numpy().tobytes())
-            if i%10==0: torch.mps.empty_cache()
-            if i%100==0: print(f'{i} frames, {(time.time()-t)/(i-done):.2f} s each',flush=True)
-    assert p.wait()==0; print(f'done: {i} frames',flush=True)
+            out[i-1]=(a*255).round().byte().cpu().numpy(); k+=1
+            if k%10==0: torch.mps.empty_cache()
+            if k%100==0: print(f'{k} of {todo.sum()} frames, {(time.time()-t)/k:.2f} s each',flush=True)
+    assert p.wait()==0 and k==todo.sum(),f'only {k} of {todo.sum()} frames'
+    out.flush(); print(f'done: {i} frames',flush=True)
 
 def clean(src,raw,out,top=None):
     import cv2,numpy as np
@@ -43,10 +53,11 @@ def clean(src,raw,out,top=None):
     a=np.memmap(raw,np.uint8,'r').reshape(-1,H,W); n=len(a)
     E=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))
     cap=cv2.VideoCapture(src); assert int(cap.get(cv2.CAP_PROP_FRAME_COUNT))==n,'the matte does not cover the footage'
-    st=[]; step=max(1,n//60)
+    done=[i for i in range(n) if a[i,::8,::8].any()]; assert done,'the matte is empty'   # the rest was skipped: nothing to clean, and no view of the background
+    st=[]; pick=set(done[::max(1,len(done)//60)]); done=set(done)
     for i in range(n):
         assert cap.grab()
-        if i%step: continue
+        if i not in pick: continue
         x=cv2.GaussianBlur(cap.retrieve()[1][:T],(0,0),2).astype(np.float32); x[cv2.dilate(a[i,:T],E(8))>25]=np.nan; st.append(x)
     st=np.stack(st); seen=(~np.isnan(st[...,0])).sum(0)>=3
     plate=np.full((T,W,3),999,np.int16)
@@ -54,6 +65,7 @@ def clean(src,raw,out,top=None):
         if seen[y].any(): plate[y,seen[y]]=np.nanmedian(st[:,y,seen[y]],0)
     del st
     def one(i,f):
+        if i not in done: return a[i],0
         m=a[i].copy(); t=m[:T]; core=(t>215).astype(np.uint8)
         k,l,s,_=cv2.connectedComponentsWithStats(core)
         if k<2: m[:]=0; return m,0
