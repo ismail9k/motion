@@ -36,5 +36,9 @@ export const scenes = [
   },
 ];
 
+// Full-screen transitions into the parts of a lesson, added by `course.sh finish`: at = a quiet gap just before the part's first
+// word. A lesson has both; a film without parts leaves this empty (references/course-theme.md, "Section transitions"):
+// export const sections = [{ kind: 'problem', at: 25.8 }, { kind: 'solution', at: 78.23 }];
+
 // Slow zooms on full face, at most three per film: [start, length, scale, back at 1 by, 'cut' if it should snap back]
 export const pushes = [[17.6, 1.7, 1.09, 19.45]];

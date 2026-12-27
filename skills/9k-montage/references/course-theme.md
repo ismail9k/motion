@@ -13,7 +13,7 @@ In one line: the full face makes a point, **Frame Break** explains it. He shrink
 | Frame | 9:16, dark | 1920x1080, light |
 | Frame Break | Twice a film at most | About 70% of the film |
 | Captions | Word by word, orange accent | Two short lines, black then green |
-| Sound | SFX pack | His voice only: no SFX, no music |
+| Sound | SFX pack | His voice, plus sounds on the section transitions only. No music |
 | Graphics come from | `edit.json` → `graphics`, registry | `course/film.mjs` |
 | Preview and render | `studio.sh`, `render-overlay.mjs`, `compose.mjs` | `course/course.sh` |
 
@@ -28,7 +28,8 @@ From the montage root, after `ingest.mjs`:
 3. `bash course/course.sh stage` in the background. It transcribes the cut, then cuts his head out of the whole film, the slowest step. Meanwhile, write the plan. Run it again after every new cut.
 4. Plan → gate, with `work/contact.png` (there is no overlay sheet). The beat table for this theme: time · words · layout (full face or Frame Break) · caption lines 1 and 2 · what the diagram shows. After the OK, replace the example in `course/film.mjs`; its comments explain each field.
 5. `bash course/course.sh build`, then look: `cd studio && node ~/.claude/skills/hyperframes/scripts/plugin-cli.mjs snapshot --at 2,20.3,24 --no-end`. Take one still per caption, plus the start and end of every shrink.
-6. `bash course/course.sh render` → `out/final-1920x1080.mp4`. Critique as in craft §7, then deliver.
+6. `bash course/course.sh render` → `out/final-1920x1080.mp4`.
+7. `bash course/course.sh finish` → `out/lesson.mp4`, with the opener and the section transitions (below). Critique that file as in craft §7, then deliver it. A lesson is delivered as `cN-lNN.mp4` beside its source, such as `c1-l01.mp4`.
 
 Times in `film.mjs` are seconds of the cut. Read them from `work/words.film.txt`, not `words.cut.json` or `transcript.cut.md`, which drift around cuts. Its spelling still has mishearings: compare it with the script, and ask him at the gate about any name or number you can't confirm. If the cut changes, every later time moves.
 
@@ -46,6 +47,21 @@ Times in `film.mjs` are seconds of the cut. Read them from `work/words.film.txt`
 Never stay in one layout for more than about 13 s.
 
 **Several short points in a row** (three quick questions, a list) are one Frame Break, not one each: keep one drawing on the page, and on the next point fade the rest out in 0.2 s as the new parts come in.
+
+## Section transitions
+
+Every lesson moves into المشكلة and into الحل with the same 1.4 s full-screen sweep (he asked for it, Dec 2026). It replaces the small tabs that used to sit on the caption card.
+
+| `kind` | Look | Sounds |
+|---|---|---|
+| `problem` | Amber band, then orange. Black "المشكلة", white "!" | Whoosh in, impact on the "!", softer whoosh out |
+| `solution` | Mint band, then green. White "الحل", white tick | Whoosh in, click on the tick, softer whoosh out |
+
+- In `film.mjs`: `export const sections = [{ kind: 'problem', at: 25.8 }, { kind: 'solution', at: 78.23 }];`. `at` is a quiet gap just before the part's first word: read the level of `work/cut16k.wav` around it, because the word times are not exact enough.
+- He must be at full face on both sides of `at`. End the caption before it at `at`, and start the next one at least 0.03 s after it, or it shows through the sweep.
+- The transition adds 1.4 s to the finished video only. Times in `film.mjs` stay in seconds of the cut.
+- `assets/sfx/` needs `whoosh.mp3`, `impact.mp3`, `click.mp3` and `CREDITS.md`. Copy them from the course repo, `c1-prepare/c1-l01-start-here/c1-l01-input-9k/assets/sfx/`. They are Pixabay files the opener already uses, so there is nothing to shortlist. Never commit them to this skill's repo: it is public, and the license forbids sharing them on their own.
+- `assets/opener.mp4` is the lesson opener: a copy of `__intro/lesson-intro/out/lesson-intro.mp4`. `finish` plays it 6 dB down, at the level of his voice. Without the file, the video starts at his first word.
 
 ## Captions
 

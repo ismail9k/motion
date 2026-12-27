@@ -4,6 +4,7 @@
 #                                  studio/ (slow; again after every new cut)
 #   bash course/course.sh build    film.mjs -> studio/, then the HyperFrames check
 #   bash course/course.sh render   build + out/final-1920x1080.mp4
+#   bash course/course.sh finish   opener + section transitions with their sounds -> out/lesson.mp4
 set -euo pipefail
 [ -f edit.json ] && [ -d course ] || { echo "run from the montage root"; exit 1; }
 HF="$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs"; ROOT="$PWD"
@@ -32,5 +33,6 @@ build|render)
   node course/build.mjs light
   (cd studio && node "$HF" check --at "$(cat ../work/check-at.txt)")
   [ "$1" = build ] || (cd studio && PRODUCER_BROWSER_GPU_MODE=hardware node "$HF" render -o ../out/final-1920x1080.mp4 --quality high) ;;
-*) sed -n 2,6p "$0"; exit 1 ;;
+finish) node course/finish.mjs ;;
+*) sed -n 2,7p "$0"; exit 1 ;;
 esac

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ar" data-resolution="landscape"><head><meta charset="UTF-8"/><meta name="viewport" content="width=1920, height=1080"/>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>@font-face{font-family:P;src:url(font.woff2);font-weight:700}
+*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden}
+#root>*{position:absolute;inset:0;width:1920px;height:1080px}
+/* finish.mjs sets the kind: problem (orange) or solution (green) */
+#root{--lead:hsl(135 45% 68%);--fill:hsl(143 64% 24%);--word:#fff}#root[data-kind=problem]{--lead:hsl(38 84% 68%);--fill:hsl(23 98% 46%);--word:#000}
+[data-kind=problem] .solution,[data-kind=solution] .problem{display:none}
+#lead{background:var(--lead)}#fill{background:var(--fill)}
+#in{height:100%;display:flex;align-items:center;justify-content:center;gap:56px;direction:rtl;color:var(--word);font:700 230px P}</style></head><body>
+<div id="root" data-kind="__KIND__" data-composition-id="main" data-start="0" data-duration="1.4" data-width="1920" data-height="1080">
+<img id="b" src="f1.png" alt=""/><img id="a" src="f0.png" alt=""/>
+<div id="lead" data-layout-allow-overflow></div><div id="fill" data-layout-allow-overflow><div id="in"><svg class="problem icon" width="90" height="200" viewBox="-18 -40 36 80"><path d="M0-30V6" stroke="#fff" stroke-width="13" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1"/><circle cy="27" r="8" fill="#fff"/></svg><svg class="solution icon" width="200" height="200" viewBox="-40 -40 80 80"><path d="M-24 2L-6 20L26-18" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none" pathLength="1" stroke-dasharray="1"/></svg><span class="problem">المشكلة</span><span class="solution">الحل</span></div></div>
+</div><script>
+// Sweeps in from the right (the reading direction), holds the word, sweeps out to the left.
+const tl=gsap.timeline({paused:true});
+tl.fromTo("#lead",{x:1920},{x:0,duration:.3,ease:"power3.inOut"},0).fromTo("#fill",{x:1920},{x:0,duration:.3,ease:"power3.inOut"},.07)
+ .set("#a",{opacity:0},.4).fromTo(".icon path",{strokeDashoffset:1},{strokeDashoffset:0,duration:.25,ease:"power2.out"},.36)
+ .fromTo(".icon circle",{opacity:0},{opacity:1,duration:.1},.58)
+ .to("#fill",{x:-1920,duration:.3,ease:"power3.inOut"},1.02).to("#lead",{x:-1920,duration:.3,ease:"power3.inOut"},1.09);
+tl.set({},{},1.4);window.__timelines=window.__timelines||{};window.__timelines["main"]=tl;
+</script></body></html>

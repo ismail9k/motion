@@ -57,11 +57,6 @@ export const lessonFan = `<svg width="620" height="190" viewBox="0 0 620 190">${
 export const laptop = (inner) => `<rect class="o" x="270" y="250" width="640" height="492" rx="30" fill="var(--blue)"/><g transform="translate(330 300)">${inner}</g><path class="o" d="M200 742H980L950 800H230Z" fill="var(--border)"/><path class="o" d="M520 742H660V758H520Z" fill="var(--surface)"/>`;
 
 // ---- added for the lessons (first used in c1-l01) ----
-// Section tab: rises from behind the first caption card of a lesson part. Same in every lesson. Pass as a caption's `peek.art`.
-const tab = (label, fill, color, icon) => `<svg width="400" height="180" viewBox="0 0 400 180"><rect x="4" y="4" width="392" height="200" rx="24" fill="${fill}" stroke="var(--line)" stroke-width="5"/><text x="300" y="86" text-anchor="end" font-size="62" font-weight="700" fill="${color}" direction="rtl" style="text-anchor:start">${label}</text><g transform="translate(346 64)">${icon}</g></svg>`;
-export const tabProblem = tab('المشكلة', 'var(--orange)', '#000', '<path d="M0-24V6" stroke="#fff" stroke-width="13" stroke-linecap="round"/><circle cy="25" r="8" fill="#fff"/>');
-export const tabSolution = tab('الحل', 'var(--green)', '#fff', '<path d="M-20 2L-5 17L22-15" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>');
-export const TAB = { left: 44, top: -112 };
 // The course road: four stages, first on the right. Light stage i with pop('#<p>i-on').
 export const STAGES = ['التجهيز', 'البناء', 'النشر', 'بعد النشر'], ROADX = [910, 667, 423, 180];
 export const road = (p, y) => `<g id="${p}"><path class="dot" d="M180 ${y}H910" style="stroke-width:7"/>${ROADX.map((x, i) => `<circle cx="${x}" cy="${y}" r="58" fill="var(--bg)"/><g id="${p}${i + 1}"><circle class="o" cx="${x}" cy="${y}" r="46" fill="var(--surface)"/><text data-layout-allow-overlap x="${x}" y="${y + 18}" text-anchor="middle" font-size="50">${i + 1}</text><g id="${p}${i + 1}-on" opacity="0"><circle class="o" cx="${x}" cy="${y}" r="54" fill="var(--green)"/><text x="${x}" y="${y + 20}" text-anchor="middle" font-size="58" style="fill:#fff">${i + 1}</text></g><text x="${x}" y="${y + 112}" text-anchor="middle" font-size="42" style="direction:rtl">${STAGES[i]}</text></g>`).join('')}</g>`;
