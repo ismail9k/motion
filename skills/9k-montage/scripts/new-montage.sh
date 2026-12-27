@@ -9,8 +9,8 @@ MOTION_DIR="$(cd "$SKILL_DIR/../9k-motion" 2>/dev/null && pwd -P || true)"
 [ -d "$MOTION_DIR/templates/lib" ] || MOTION_DIR="$(cd ~/.claude/skills/9k-motion && pwd -P)"
 SRC="$(cd "$(dirname "${1:?usage: new-montage.sh <video> [project-dir]}")" && pwd -P)/$(basename "$1")"
 [ -f "$SRC" ] || { echo "no such video: $SRC"; exit 1; }
-SLUG="$(basename "$(dirname "$SRC")" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
-DIR="${2:-$HOME/films/montage-$SLUG}"
+# Always beside the input video, never in ~/films (his rule, Dec 2026)
+BASE="$(basename "$SRC")"; DIR="${2:-$(dirname "$SRC")/${BASE%.*}-9k}"
 
 mkdir -p "$DIR"/{docs,assets,work,out,lib,scripts}
 cp "$SKILL_DIR"/scripts/{ingest,cut,render-overlay,compose,editor}.mjs "$SKILL_DIR"/scripts/review.sh "$SKILL_DIR"/scripts/archive.sh "$SKILL_DIR"/scripts/studio.sh "$SKILL_DIR"/scripts/port-hf.mjs "$DIR/scripts/"

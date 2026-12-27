@@ -10,9 +10,11 @@ SRC="$(node -e "console.log(JSON.parse(require('fs').readFileSync('montage.json'
 NAME="$(basename "${SRC%.*}")"
 DEST="${1:-$(dirname "$SRC")/$NAME-9k}"
 mkdir -p "$DEST"
+# The live project normally IS the folder beside the source. Then there is nothing to copy: only refresh the source path and README.
+LIVE=""; [ "$(cd "$DEST" && pwd -P)" = "$(pwd -P)" ] && LIVE=1
 
 # -L: assets/ holds links into the source folder; the archive gets real files, so it survives a tidy-up there.
-rsync -aL --delete \
+[ -n "$LIVE" ] || rsync -aL --delete \
   --exclude node_modules --exclude .DS_Store \
   --exclude 'work/overlay' --exclude 'work/overlay.empty.png' --exclude 'work/cut.mov' --exclude 'work/cut.proxy.mp4' \
   --exclude 'work/*.wav' --exclude 'work/*.png' --exclude 'out/stills' --exclude 'out/preview-*' \
@@ -21,10 +23,10 @@ rsync -aL --delete \
   ./ "$DEST/"
 
 # The source is addressed relative to the archive, so the pair can move together.
-node -e "
+LIVE="$LIVE" node -e "
 const fs = require('fs'), path = require('path'), [dest, src] = process.argv.slice(1);
 const f = path.join(dest, 'montage.json'), m = JSON.parse(fs.readFileSync(f, 'utf8'));
-m.source = path.relative(dest, src); m.assets = fs.existsSync(path.join(dest, 'assets')) ? fs.readdirSync(path.join(dest, 'assets')).filter((x) => !x.startsWith('.')).map((x) => 'assets/' + x) : [];
+m.source = path.relative(dest, src); if (!process.env.LIVE) m.assets = fs.existsSync(path.join(dest, 'assets')) ? fs.readdirSync(path.join(dest, 'assets')).filter((x) => !x.startsWith('.')).map((x) => 'assets/' + x) : [];
 fs.writeFileSync(f, JSON.stringify(m, null, 2) + '\n');
 " "$DEST" "$SRC"
 
