@@ -15,14 +15,16 @@ const edit = JSON.parse(readFileSync('edit.json', 'utf8'));
 const probe = JSON.parse(readFileSync('work/probe.json', 'utf8'));
 const words = JSON.parse(readFileSync('work/words.json', 'utf8'));
 const C = { maxPause: 0.35, padIn: 0.08, padOut: 0.1, minKeep: 0.25, drop: [], keepAll: false, ...(edit.cut || {}) };
-const F = { w: 1080, h: 1920, fps: 30, ...(edit.format || {}) };
-const DUR = probe.duration;
-const TAIL = +(edit.tail || 0); // seconds of held last frame after the speech, for an end card
+// Every edit.json value that lands in a filter string is forced to a finite number first (no filtergraph injection).
+const num = (v, d = 0) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
+const F = { w: num(edit.format?.w, 1080), h: num(edit.format?.h, 1920), fps: num(edit.format?.fps, 30) };
+const DUR = num(probe.duration);
+const TAIL = num(edit.tail); // seconds of held last frame after the speech, for an end card
 
 // ---- 1. tighten pauses: every SILENT stretch longer than maxPause shrinks to padOut + padIn ----------------
 // Measured from the audio, not from word gaps (whisper can skip speech; a word gap is not proof of silence).
 let keep = [[0, DUR]];
-const sil = silences('work/audio16k.wav', C.silenceDb ?? -35, 0.2);
+const sil = silences('work/audio16k.wav', num(C.silenceDb, -35), 0.2);
 const remove = (a, b) => { keep = keep.flatMap(([s, e]) => (b <= s || a >= e ? [[s, e]] : [a > s ? [s, a] : null, b < e ? [b, e] : null].filter(Boolean))); };
 if (!C.keepAll && !C.keep) {
   for (const [a, b] of sil) {

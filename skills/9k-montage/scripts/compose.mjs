@@ -21,8 +21,10 @@ const arg = (k, d) => { const i = argv.indexOf('--' + k); return i > 0 && argv[i
 const edit = JSON.parse(readFileSync('edit.json', 'utf8'));
 const cut = JSON.parse(readFileSync('work/cut.json', 'utf8'));
 const cuts = JSON.parse(readFileSync('work/cuts.json', 'utf8'));
-const F = { w: 1080, h: 1920, fps: 30, ...(edit.format || {}) };
-const DUR = cut.duration, A = { lufs: 'source', voice: { clean: false }, sfx: { auto: true, gain: 1 }, cues: [], extra: [], music: null, ...(edit.audio || {}) };
+// Every edit.json value that lands in a filter string is forced to a finite number first (no filtergraph injection).
+const num = (v, d = 0) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
+const F = { w: num(edit.format?.w, 1080), h: num(edit.format?.h, 1920), fps: num(edit.format?.fps, 30) };
+const DUR = num(cut.duration), A = { lufs: 'source', voice: { clean: false }, sfx: { auto: true, gain: 1 }, cues: [], extra: [], music: null, ...(edit.audio || {}) };
 const FROM = +arg('from', 0), TO = +arg('to', DUR), HALF = argv.includes('--half');
 const OUT = arg('out', FROM || TO < DUR || HALF ? `out/preview-${FROM}-${TO}.mp4` : `out/final-${F.w}x${F.h}.mp4`);
 mkdirSync('out', { recursive: true });
@@ -49,11 +51,9 @@ const af = [];
 af.push(`[0:a]${A.voice?.clean !== true ? 'anull' : 'highpass=f=75,afftdn=nf=-28,acompressor=threshold=-21dB:ratio=3:attack=8:release=120:makeup=2'},aresample=48000[voice]`);
 const duck = A.music?.src && A.music.duck !== false;
 if (duck) af.push('[voice]asplit=2[vo][key]');
-af.push(`[1:a]volume=${(A.sfx.gain ?? 1) * 0.5},aresample=48000[sfx]`);
+af.push(`[1:a]volume=${num(A.sfx.gain, 1) * 0.5},aresample=48000[sfx]`);
 const mixIn = [duck ? '[vo]' : '[voice]', '[sfx]'];
 let idx = 2;
-// Every edit.json value that lands in a filter string is forced to a finite number first (no filtergraph injection).
-const num = (v, d = 0) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
 for (const x of A.extra) {
   ain.push('-i', String(x.src)); const ms = Math.max(0, Math.round(num(x.t) * 1000));
   af.push(`[${idx}:a]aresample=48000,adelay=${ms}|${ms},volume=${num(x.gain, 0.8)}[x${idx}]`); mixIn.push(`[x${idx}]`); idx++;
@@ -67,8 +67,8 @@ for (const c of sampled) { // sound-pack samples, same timing and relative gain 
 }
 if (A.music?.src) {
   ain.push('-stream_loop', '-1', '-i', A.music.src);
-  const fo = A.music.fadeOut ?? 1.5;
-  af.push(`[${idx}:a]aresample=48000,atrim=0:${DUR},volume=${A.music.gain ?? 0.14},afade=t=in:d=0.6,afade=t=out:st=${Math.max(0, DUR - fo)}:d=${fo}[mus]`);
+  const fo = num(A.music.fadeOut, 1.5);
+  af.push(`[${idx}:a]aresample=48000,atrim=0:${DUR},volume=${num(A.music.gain, 0.14)},afade=t=in:d=0.6,afade=t=out:st=${Math.max(0, DUR - fo)}:d=${fo}[mus]`);
   af.push(duck ? `[mus][key]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=350[mduck]` : '[mus]anull[mduck]');
   mixIn.push('[mduck]'); idx++;
 }
@@ -80,12 +80,13 @@ ff([...ain, '-/filter_complex', 'work/audio.graph', '-map', '[mix]', '-t', Strin
 let loud = 'aresample=48000';
 if (Number.isFinite(+A.lufs)) {
   const L = JSON.parse(ffLog(['-i', 'work/mix.wav', '-af', `loudnorm=I=${+A.lufs}:TP=-1.5:LRA=11:print_format=json`, '-f', 'null', '-']).match(/^\{[\s\S]*?^\}/m)[0]);
-  loud = `loudnorm=I=${A.lufs}:TP=-1.5:LRA=11:measured_I=${L.input_i}:measured_TP=${L.input_tp}:measured_LRA=${L.input_lra}:measured_thresh=${L.input_thresh}:offset=${L.target_offset}:linear=true,aresample=48000`;
+  loud = `loudnorm=I=${+A.lufs}:TP=-1.5:LRA=11:measured_I=${L.input_i}:measured_TP=${L.input_tp}:measured_LRA=${L.input_lra}:measured_thresh=${L.input_thresh}:offset=${L.target_offset}:linear=true,aresample=48000`;
 }
 
 // ---- 3. picture: camera → grade → b-roll → overlay ----------------------------------------------------
 const vin = ['-i', 'work/cut.mov', '-framerate', String(F.fps), '-i', 'work/overlay/%06d.png', '-i', 'work/mix.wav'];
 const G = edit.grade === false ? null : { contrast: 1.04, saturation: 1.05, gamma: 1, brightness: 0, ...(edit.grade || {}) };
+if (G) for (const [k, d] of [['contrast', 1.04], ['saturation', 1.05], ['gamma', 1], ['brightness', 0]]) G[k] = num(G[k], d);
 // HDR footage (HLG / PQ) stays 10-bit: graphics go through an sRGB → HDR LUT, and the encode is 10-bit HEVC with the tags.
 const HDR = hdrKind('work/cut.mov');
 if (HDR) { writeLut('work/sdr2hdr.cube', HDR); console.log(`HDR (${HDR}): 10-bit, graphics mapped to BT.2020 ${HDR}, SDR white 203 cd/m²`); }

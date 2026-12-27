@@ -5,6 +5,7 @@
 import http from 'node:http';
 import { readFileSync, writeFileSync, statSync, createReadStream, existsSync } from 'node:fs';
 import { spawn, execFile } from 'node:child_process';
+import { pipeline } from 'node:stream';
 import path from 'node:path';
 
 const ROOT = process.cwd();
@@ -20,7 +21,7 @@ const KEYFILE = 'work/.cutkey';
 if (!existsSync(KEYFILE)) writeFileSync(KEYFILE, cutKey(readEdit())); // the cut on disk matches edit.json as it is now
 const needsCut = () => readFileSync(KEYFILE, 'utf8') !== cutKey(readEdit());
 const readData = () => JSON.parse(readFileSync('work/edit.data.js', 'utf8').replace(/^window\.EDIT = /, '').replace(/;\s*$/, ''));
-const finalPath = () => { const f = { w: 1080, h: 1920, ...(readEdit().format || {}) }; return `out/final-${f.w}x${f.h}.mp4`; };
+const finalPath = () => { const f = { w: 1080, h: 1920, ...(readEdit().format || {}) }; return `out/final-${+f.w}x${+f.h}.mp4`; };
 
 function dataOnly() {
   return new Promise((ok) => execFile('node', ['scripts/render-overlay.mjs', '--data-only'], (err, out, errOut) => ok({ err: err ? String(errOut || err) : null, log: String(out).trim() })));
@@ -45,25 +46,29 @@ function serveFile(req, res, file) {
   let st; try { st = statSync(file); } catch { res.writeHead(404); return res.end('not found'); }
   if (st.isDirectory()) { res.writeHead(404); return res.end('not found'); }
   const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
-  const range = req.headers.range && /bytes=(\d*)-(\d*)/.exec(req.headers.range);
-  if (range) { // video seeking needs byte ranges
-    const a = range[1] ? +range[1] : 0, b = range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
+  const range = req.headers.range && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+  if (range && (range[1] || range[2])) { // video seeking needs byte ranges; "-500" means the last 500 bytes
+    const a = range[1] ? +range[1] : Math.max(0, st.size - +range[2]), b = range[1] && range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
+    if (a > b) { res.writeHead(416, { 'content-range': `bytes */${st.size}` }); return res.end(); }
     res.writeHead(206, { 'content-type': type, 'content-range': `bytes ${a}-${b}/${st.size}`, 'accept-ranges': 'bytes', 'content-length': b - a + 1, 'cache-control': 'no-store' });
-    return createReadStream(file, { start: a, end: b }).pipe(res);
+    return pipeline(createReadStream(file, { start: a, end: b }), res, () => {}); // an aborted seek is not an error
   }
   res.writeHead(200, { 'content-type': type, 'content-length': st.size, 'accept-ranges': 'bytes', 'cache-control': 'no-store' });
-  createReadStream(file).pipe(res);
+  pipeline(createReadStream(file), res, () => {});
 }
 
-// Local only: bound to 127.0.0.1, Host must be this port on localhost (blocks DNS rebinding), and every POST must come
-// from this page as JSON (a foreign site can't send that without a CORS preflight, which this server never answers).
+// Local only: bound to 127.0.0.1, Host must be this port on localhost (blocks DNS rebinding), no request may come from
+// another site (it could load project files with a <script> tag), and every POST must be JSON.
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
-const sameOrigin = (req) => { const o = req.headers.origin; return !o || o === `http://localhost:${PORT}` || o === `http://127.0.0.1:${PORT}`; };
+const sameOrigin = (req) => { const o = req.headers.origin, s = req.headers['sec-fetch-site']; return (!o || o === `http://localhost:${PORT}` || o === `http://127.0.0.1:${PORT}`) && (!s || s === 'same-origin' || s === 'none'); };
+// The only files the editor page loads. Everything else (montage.json, transcripts, edit.data.js) stays private.
+const PUBLIC = /^(editor\.html|work\/cut\.proxy\.mp4|out\/final-\d+x\d+\.mp4|(lib|assets|node_modules)\/.+)$/;
 
 http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname);
+  res.setHeader('cross-origin-resource-policy', 'same-origin'); res.setHeader('x-content-type-options', 'nosniff');
   if (!HOSTS.has(req.headers.host || '')) { res.writeHead(403); return res.end('forbidden host'); }
-  if (req.method !== 'GET' && req.method !== 'HEAD' && (!sameOrigin(req) || !/^application\/json\b/.test(req.headers['content-type'] || ''))) return send(res, 403, { error: 'forbidden' });
+  if (!sameOrigin(req) || (req.method !== 'GET' && req.method !== 'HEAD' && !/^application\/json\b/.test(req.headers['content-type'] || ''))) return send(res, 403, { error: 'forbidden' });
+  let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { return send(res, 400, { error: 'bad request' }); }
   try {
     if (p === '/api/state') {
       const m = JSON.parse(readFileSync('montage.json', 'utf8'));
@@ -90,7 +95,7 @@ http.createServer(async (req, res) => {
     }
     if (p === '/api/job') return send(res, 200, job);
     const file = path.join(ROOT, p === '/' ? 'editor.html' : p);
-    if (!file.startsWith(ROOT + path.sep) && file !== ROOT) { res.writeHead(403); return res.end(); }
+    if (!PUBLIC.test(path.relative(ROOT, file))) { res.writeHead(403); return res.end(); }
     serveFile(req, res, file);
-  } catch (x) { send(res, 500, { error: String(x.stack || x) }); }
+  } catch (x) { if (res.headersSent) res.destroy(); else send(res, 500, { error: String(x.stack || x) }); }
 }).listen(PORT, '127.0.0.1', () => console.log(`9k montage editor → http://localhost:${PORT}`));

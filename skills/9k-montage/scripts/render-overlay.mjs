@@ -15,7 +15,9 @@ const arg = (k, d) => { const i = argv.indexOf('--' + k); return i > 0 && argv[i
 const edit = JSON.parse(readFileSync('edit.json', 'utf8'));
 const cut = JSON.parse(readFileSync('work/cut.json', 'utf8'));
 const words = JSON.parse(readFileSync('work/words.cut.json', 'utf8'));
-const F = { w: 1080, h: 1920, fps: 30, ...(edit.format || {}) };
+// format lands in an ffmpeg filter string, so it must be numbers
+const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
+const F = { w: num(edit.format?.w, 1080), h: num(edit.format?.h, 1920), fps: num(edit.format?.fps, 30) };
 const DUR = cut.duration;
 
 // ---- data ---------------------------------------------------------------------------

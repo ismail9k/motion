@@ -4,7 +4,7 @@
 // never re-run once he or you have edited studio/ by hand. Every scene is a pure function of time (render(t)), driven by one
 // GSAP clock, so the look matches the canvas original frame for frame (verify with `snapshot --against out/final-*.mp4`).
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { events, at as camAt } from '../lib/camera.mjs';
 
 const E = JSON.parse(fs.readFileSync('edit.json', 'utf8'));
@@ -13,7 +13,17 @@ const KEEP = JSON.parse(fs.readFileSync('work/keep.json', 'utf8'));
 const CUTS = JSON.parse(fs.readFileSync('work/cuts.json', 'utf8'));
 const CUES = JSON.parse(fs.readFileSync('work/cues.auto.json', 'utf8'));
 const OUT = 'studio';
-const W = 1080, H = 1920, FPS = 30;
+// These values are written into HTML, CSS and scripts as they are, so each one must be a number (or a list of numbers).
+const NUMERIC = ['t', 'dur', 'at', 'y', 'dy', 'size', 'height', 'cps', 'every', 'shade', 'dim', 'lineAt', 'stampAt', 'bodyAt', 'pickAt', 'checkAt', 'underlineAt', 'buttonAt', 'pillAt'];
+const number = (v, name) => {
+  if (v == null) return v;
+  if (Array.isArray(v)) return v.map((x) => number(x, name));
+  if (typeof v === 'object' || v === '' || !Number.isFinite(+v)) { console.error(`${name} must be a number, got ${JSON.stringify(v)}`); process.exit(1); }
+  return +v;
+};
+for (const g of E.graphics) for (const k of NUMERIC) if (k in g) g[k] = number(g[k], `edit.json graphics (${g.type}): ${k}`);
+for (const c of CAPS) for (const tk of c.tokens) for (const k of ['s', 'e']) tk[k] = number(tk[k], `captions.json: ${k}`);
+const W = number(E.format?.w, 'format.w') ?? 1080, H = number(E.format?.h, 'format.h') ?? 1920, FPS = 30;
 const r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => +(+v).toFixed(3);
 const DUR = r3(KEEP.reduce((a, [s, e]) => a + (e - s), 0));
 
@@ -84,7 +94,7 @@ const op=(el,a)=>{el.style.opacity=String(Math.max(0,Math.min(1,a)));};
 const PACK = E.audio.sfx.pack, SFXGAIN = E.audio.sfx.gain ?? 1;
 const file = (src) => src.split('/').pop();
 const LEN = {};
-const lenOf = (f) => LEN[f] ??= +execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${OUT}/assets/sfx/${f}"`).toString().trim();
+const lenOf = (f) => LEN[f] ??= +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', `${OUT}/assets/sfx/${f}`], { encoding: 'utf8' }).trim();
 // lanes: each sound gets the first audio row that is free at its start, so no row holds two overlapping sounds
 function lanes(items, base) { const ends = []; return items.map((x) => { let k = ends.findIndex((e) => e <= x.t0 + 1e-6); if (k < 0) k = ends.length; ends[k] = x.t0 + x.len; return base + k; }); }
 function sfxFor(g, id) {
@@ -99,14 +109,14 @@ function sfxFor(g, id) {
     return { f, t0, mstart, len, vol };
   });
   const ln = lanes(xs, 10);
-  return xs.map((x, k) => `  <audio id="${id}-sfx-${k + 1}" src="assets/sfx/${x.f}" data-start="${r3(x.t0)}" data-hf-media-start-basis="local" data-duration="${r3(x.len)}"${x.mstart ? ` data-media-start="${r3(x.mstart)}"` : ''} data-volume="${r3(x.vol)}" data-track-index="${ln[k]}"></audio>`).join('\n');
+  return xs.map((x, k) => `  <audio id="${id}-sfx-${k + 1}" src="assets/sfx/${esc(x.f)}" data-start="${r3(x.t0)}" data-hf-media-start-basis="local" data-duration="${r3(x.len)}"${x.mstart ? ` data-media-start="${r3(x.mstart)}"` : ''} data-volume="${r3(x.vol)}" data-track-index="${ln[k]}"></audio>`).join('\n');
 }
 
 // ---- components: each returns { css, html, js } — js is the body of render(t) plus setup --------------------
 const kickerHtml = (g) => g.kicker ? `<div class="kick" data-role="kicker" style="top:${r1(kickTop(g))}px"><span class="tag">#${esc(g.kicker)}</span></div>` : '';
 const kickerJs = (g) => g.kicker ? `{const k=root.querySelector('[data-role=kicker]');op(k,Math.min(clamp(t*6),1-tw(t,D-.25,.25)));k.style.transform='translateY('+((1-sp(t,'snappy'))*${rem(0.6)})+'px)';}` : '';
 
-const C = {};
+const C = Object.create(null); // no inherited keys: an unknown type is skipped, never called
 // Title line breaks: the browser and the canvas measure Arabic differently, so a title that wrapped on the canvas can wrap
 // elsewhere in HTML. Give the title its lines in edit.json (`lines: ["…", "…"]`, copied from the canvas stills); one div per line.
 
@@ -338,7 +348,7 @@ C.nino = (g) => {
   const look = { center: [0, 0], up: [0, -4], down: [0, 4], start: [rtl ? 4 : -4, 0], end: [rtl ? -4 : 4, 0] }[lookKey] || [0, 0];
   return {
     css: `.nino{left:${r1(x)}px;top:${r1(y)}px;width:${r1(size)}px;height:${r1(size)}px}`,
-    html: `<div class="abs nino" data-role="nino" data-expression="${g.expression || 'happy'}">${ninoSvg(g.expression || 'happy', look)}</div>`,
+    html: `<div class="abs nino" data-role="nino" data-expression="${esc(g.expression || 'happy')}">${ninoSvg(g.expression || 'happy', look)}</div>`,
     js: `
 const n=$('nino'),bodyG=n.querySelector('[data-role=ninobody]'),eyes=n.querySelector('[data-role=eyes]'),ex=n.dataset.expression,eyeT=eyes.getAttribute('transform');
 render=(t)=>{const k=sp(t,'playful'),o=tw(t,D-.25,.25);op(n,1-o);n.style.transform='translateY('+((1-k)*${rem(5)}+o*${rem(5)})+'px)';
@@ -524,9 +534,9 @@ function writeIndex(scenes) {
   const hosts = scenes.map(({ id, name, g }) => `      <div id="${id}" class="clip graphic" data-composition-id="${id}" data-composition-src="compositions/${name}.html" data-start="${r3(g.t)}" data-duration="${r3(Math.min(g.dur, DUR - g.t))}" data-track-index="1" data-track-kind="graphics" data-width="${W}" data-height="${H}" data-label="${esc(g.type)}${g.title ? ' · ' + esc(g.title) : g.text ? ' · ' + esc(g.text) : g.value ? ' · ' + esc(g.value) : ''}"></div>`).join('\n');
   const ex = E.audio.extra.map((x) => ({ f: file(x.src), t0: x.t, len: Math.min(lenOf(file(x.src)), DUR - x.t), vol: x.gain * 0.5 }));
   const exl = lanes(ex, 3);
-  const extra = ex.map((x, i) => `      <audio id="fx-${x.f.replace(/\.\w+$/, '')}" src="assets/sfx/${x.f}" data-start="${r3(x.t0)}" data-duration="${r3(x.len)}" data-volume="${r3(x.vol)}" data-track-index="${exl[i]}"></audio>`).join('\n');
+  const extra = ex.map((x, i) => `      <audio id="fx-${esc(x.f.replace(/\.\w+$/, ''))}" src="assets/sfx/${esc(x.f)}" data-start="${r3(x.t0)}" data-duration="${r3(x.len)}" data-volume="${r3(x.vol)}" data-track-index="${exl[i]}"></audio>`).join('\n');
   const html = `<!doctype html>
-<!-- ${E.title || 'AI Engineer · White Friday'} — ported from the 9k canvas montage. Tracks: 0 footage · 1 graphics · 2 captions · 3 sound. -->
+<!-- ${esc(E.title || 'AI Engineer · White Friday').replace(/--+/g, '-')} — ported from the 9k canvas montage. Tracks: 0 footage · 1 graphics · 2 captions · 3 sound. -->
 <html lang="ar" data-resolution="portrait">
   <head>
     <meta charset="UTF-8" />
@@ -537,7 +547,7 @@ function writeIndex(scenes) {
       html, body { margin: 0; width: ${W}px; height: ${H}px; overflow: hidden; background: #000; }
       #root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; }
       /* footage clips: the camera (script below) scales each clip from the top centre: 1.0 / punch-in on jump cuts, pushes on key words */
-      #root > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 0%; filter: saturate(${E.grade?.saturation ?? 1}); }
+      #root > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 0%; filter: saturate(${number(E.grade?.saturation, 'grade.saturation') ?? 1}); }
       #captions { z-index: 1; }
       .graphic { z-index: 2; }
     </style>
@@ -551,7 +561,7 @@ ${extra}
     </div>
     <script>
       const tl = gsap.timeline({ paused: true });
-      // camera: jump-cut framing per clip (1.0 / ${E.camera.punch}) and eased pushes
+      // camera: jump-cut framing per clip (1.0 / ${number(E.camera.punch, 'camera.punch')}) and eased pushes
       ${camJs.join('\n      ')}
       window.__timelines["main"] = tl;
     </script>
