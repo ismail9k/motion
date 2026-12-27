@@ -1,6 +1,6 @@
 ---
 name: 9k-montage
-description: Use when a creator hands over a video of themselves to edit in the 9k house style (ismail9k / 9k) — "do the montage", "edit this video", "مونتاج", "cut this", "add captions / motion graphics / zooms / SFX to my video", "package my short" — whether it's raw takes or a rough cut, a 9:16 short or 16:9 long-form. Use this instead of 9k-motion whenever existing talking-head footage is the input: it owns the editing judgment, and HyperFrames builds and renders what you see.
+description: Use when a creator hands over a video of themselves to edit in the 9k house style (ismail9k / 9k) — "do the montage", "edit this video", "مونتاج", "cut this", "add captions / motion graphics / zooms / SFX to my video", "package my short" — whether it's raw takes or a rough cut, a 9:16 short or 16:9 long-form, or a lesson of the Vibe Coder course ("the course theme"). Use this instead of 9k-motion whenever existing talking-head footage is the input: it owns the editing judgment, and HyperFrames builds and renders what you see.
 ---
 
 # 9k Montage
@@ -12,6 +12,10 @@ You are the editor. A video goes in, and a finished 9k montage comes out: tighte
 **One gate only.** You ask the user nothing before the plan. Read the footage, decide, write `docs/plan.md`, and wait for "OK". After the OK, render, self-review, fix, and deliver without asking again.
 
 Styling comes from 9k-motion (`references/brand.md` there: colors, type, springs). This skill does not run 9k-motion's questionnaire: a montage has its brief inside the footage.
+
+## Which look
+
+**A video for the Vibe Coder course** (a lesson, its intro, "the course theme", a source inside that course's folder): read `references/course-theme.md` before §1 and follow it wherever it differs from this file. It is light, 16:9, mostly Frame Break, and builds from its own template. Everything else gets the house style below.
 
 ## Engine: HyperFrames first, don't build it yourself
 
@@ -51,6 +55,7 @@ The scripted pipeline below (`edit.json` → `overlay.js` → `compose.mjs`, `ed
 | 9k colors, type, springs, Nino, wordmark | `<skill>/../9k-motion/references/brand.md` |
 | Open it in HyperFrames Studio | `bash scripts/studio.sh` → `cd studio && npx hyperframes@0.9.23 check` → `snapshot --against ../out/final-1080x1920.mp4` → `preview --background` (`references/hyperframes.md`) |
 | A picture scene instead of a text card | `templates/hf-scenes/load-crowd.html` (crowd → server → overload), registry blocks via `npx hyperframes catalog --json` |
+| The course theme: light 16:9, Frame Break + diagrams | `references/course-theme.md`, `templates/course-theme/` |
 | Hand him the old canvas editor (re-edits of canvas projects only) | `node scripts/editor.mjs` → http://localhost:5174: preview with camera zoom, draggable timeline, graphic / caption / camera panels, Render and Deliver. Writes edit.json directly |
 | Live preview of overlay over footage | open `overlay.html` in Chrome (scrub the video) |
 | Quick preview of one range | `node scripts/compose.mjs --from 15 --to 25 --half` |

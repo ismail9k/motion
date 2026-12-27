@@ -54,6 +54,13 @@ bash scripts/studio.sh --no-port           # once: re-stages the footage. Always
 cd studio && npx hyperframes@0.9.23 preview
 \`\`\`
 
+If \`course/\` exists, the film uses the course theme and **course/film.mjs is the source**. Use these instead of everything above:
+
+\`\`\`bash
+npm i && node scripts/cut.mjs && bash course/course.sh stage   # once
+bash course/course.sh render
+\`\`\`
+
 Otherwise (canvas pipeline), re-run only what an edit touches: \`cut.mjs\` for \`cut\`, \`render-overlay.mjs\` for captions and graphics,
 \`compose.mjs\` for camera, grade and audio. Or ask Claude to "change the montage in this folder".
 EOF
