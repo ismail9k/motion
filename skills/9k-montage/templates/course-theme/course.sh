@@ -7,7 +7,7 @@
 #   bash course/course.sh finish   opener + section transitions with their sounds -> out/lesson.mp4
 set -euo pipefail
 [ -f edit.json ] && [ -d course ] || { echo "run from the montage root"; exit 1; }
-HF="$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs"; ROOT="$PWD"
+HF="$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs"
 case "${1:-}" in
 stage)
   [ -f work/cut.mov ] || { echo "no work/cut.mov: run node scripts/cut.mjs first"; exit 1; }
@@ -27,7 +27,10 @@ stage)
     cp "node_modules/@fontsource/ibm-plex-$f-normal.woff2" studio/assets/fonts/; done
   ffmpeg -y -v error -i work/cut.mov -vf "scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,format=yuv420p" -r 30 \
     -c:v libx264 -crf 14 -preset veryfast -g 30 -c:a aac -b:a 256k -movflags +faststart studio/assets/footage.mp4
-  node "$HF" remove-background studio/assets/footage.mp4 -o "$ROOT/studio/assets/head.webm" --quality best ;;
+  rm -f work/matte.gray   # 2 MB a frame; the matte takes about 1 s a frame
+  uv run --no-project course/birefnet.py matte studio/assets/footage.mp4 work/matte.gray
+  uv run --no-project course/birefnet.py clean studio/assets/footage.mp4 work/matte.gray studio/assets/head.webm 700
+  rm work/matte.gray ;;
 build|render)
   [ -f studio/assets/head.webm ] || { echo "no head cutout: run bash course/course.sh stage first"; exit 1; }
   node course/build.mjs light

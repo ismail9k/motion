@@ -1,0 +1,54 @@
+<!--
+  Frame Break (1080x1920): the full frame shrinks into a small window, his head breaks out of its top edge, and
+  diagrams draw in the space above. Not a sub-composition: paste into the host index.html, because the footage is there.
+
+  1. Split the footage clip at the start and end of the beat (T, D). Move the middle piece into #fb-box as #fb-src.
+  2. Cut the same seconds out of the footage (M = its data-media-start) and remove the background, from studio/:
+       ffmpeg -ss M -t D -i assets/footage.mp4 -an -c:v libx264 -crf 12 -pix_fmt yuv420p ../work/fb-src.mp4
+       B=<skill>/templates/course-theme/birefnet.py   (about 1 s a frame)
+       uv run --no-project $B matte ../work/fb-src.mp4 ../work/fb.gray
+       uv run --no-project $B clean ../work/fb-src.mp4 ../work/fb.gray assets/fb-cut.webm; rm ../work/fb.gray
+  3. Set the numbers marked SET, in SOURCE pixels, read off stills. --t sits at his chin or neck, so the whole head is
+     out of the window. The ellipse fits his head, ears included, and follows it: the cutout only shows inside it.
+     Read the head's centre every ~0.5 s and at each lean, and write HEAD.
+  4. The diagram is a normal graphic on track 1, inside y 200-690, clear of his hair.
+-->
+<style>
+#fb{position:absolute;inset:0;background:#0F0F0F;overflow:hidden;visibility:hidden;
+  --p:0;                                 /* 0 = full frame, 1 = window; the timeline drives it */
+  --from:1;                              /* SET: the camera scale of the clips around it (1 or 1.06) */
+  --l:90;--t:850;--w:900;--h:640;        /* SET: window rect in source px */
+  --cx:590;--cy:600;--rx:215;--ry:320;   /* SET: ellipse a little larger than his head, ears included; HEAD moves it */
+  --s:.72;--x:216;--y:1090}               /* window scale, and its left/top in the film */
+#fb-cam{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;
+  --k:calc(var(--from) + var(--p)*(var(--s) - var(--from)));
+  transform:translate(calc(((1 - var(--p))*(1 - var(--from))*540 + var(--p)*(var(--x) - var(--l)*var(--s)))*1px),
+    calc(var(--p)*(var(--y) - var(--t)*var(--s))*1px)) scale(var(--k));
+  --it:calc(var(--p)*var(--t)*1px);--il:calc(var(--p)*var(--l)*1px);
+  --ir:calc(var(--p)*(1080 - var(--l) - var(--w))*1px);--ib:calc(var(--p)*(1920 - var(--t) - var(--h))*1px)}
+#fb-cam video{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}
+#fb-box{position:absolute;inset:0;clip-path:inset(var(--it) var(--ir) var(--ib) var(--il) round calc(var(--p)*44px))}
+#fb-line{position:absolute;inset:var(--it) var(--ir) var(--ib) var(--il);border:5px solid #2FB163;border-radius:calc(var(--p)*44px);opacity:var(--p)}
+#fb-head{position:absolute;inset:0;clip-path:inset(0 0 calc(1920px - var(--it) - 6px) 0);
+  -webkit-mask-image:var(--m);mask-image:var(--m);
+  --m:radial-gradient(ellipse calc(var(--rx)*1px) calc(var(--ry)*1px) at calc(var(--cx)*1px) calc(var(--cy)*1px),#000 88%,transparent)}
+</style>
+
+<div id="fb">
+  <div id="fb-cam" data-layout-allow-overflow>
+    <div id="fb-box"><video id="fb-src" class="clip" src="assets/footage.mp4" data-start="T" data-duration="D" data-media-start="M" data-track-index="0" playsinline data-has-audio="true"></video></div>
+    <div id="fb-line"></div>
+    <div id="fb-head"><video id="fb-cut" class="clip" src="assets/fb-cut.webm" data-start="T" data-duration="D" data-media-start="0" data-track-index="4" data-layout-allow-occlusion muted playsinline></video></div>
+  </div>
+</div>
+
+<script>
+// inside the host's timeline script; T and D are the beat's start and length in the film
+tl.set("#fb",{visibility:"visible"},T);
+tl.fromTo("#fb",{"--p":0},{"--p":1,duration:.6,ease:"power3.inOut",immediateRender:false},T);
+tl.to("#fb",{"--p":0,duration:.5,ease:"power3.inOut"},T+D-.5);
+tl.set("#fb",{visibility:"hidden"},T+D);
+// SET: [seconds into the beat, centre x, centre y] of his head, source px
+const HEAD=[[0,622,618],[.6,622,618],[1,587,593],[2,596,604],[2.5,567,602],[3,573,602]];
+HEAD.forEach(([t,x,y],i)=>i?tl.to("#fb",{"--cx":x,"--cy":y,duration:t-HEAD[i-1][0],ease:"none"},T+HEAD[i-1][0]):tl.set("#fb",{"--cx":x,"--cy":y},T));
+</script>
