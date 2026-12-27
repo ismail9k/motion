@@ -59,6 +59,7 @@ The scripted pipeline below (`edit.json` → `overlay.js` → `compose.mjs`, `ed
 | 9k colors, type, springs, Nino, wordmark | `<skill>/../9k-motion/references/brand.md` |
 | Open it in HyperFrames Studio | `bash scripts/studio.sh` → `cd studio && npx hyperframes@0.9.23 check` → `snapshot --against ../out/final-1080x1920.mp4` → `preview --background` (`references/hyperframes.md`) |
 | A picture scene instead of a text card | `templates/hf-scenes/load-crowd.html` (crowd → server → overload), registry blocks via `npx hyperframes catalog --json` |
+| Frame Break ("pop-out", head out of a small box, diagrams above) | `templates/hf-scenes/frame-break.html`; when: craft §4, how: `references/hyperframes.md` §3 |
 | The course theme: light 16:9, Frame Break + diagrams | `references/course-theme.md`, `templates/course-theme/` |
 | Hand him the old canvas editor (re-edits of canvas projects only) | `node scripts/editor.mjs` → http://localhost:5174: preview with camera zoom, draggable timeline, graphic / caption / camera panels, Render and Deliver. Writes edit.json directly |
 | Live preview of overlay over footage | open `overlay.html` in Chrome (scrub the video) |

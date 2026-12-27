@@ -53,9 +53,11 @@ Write tech names the way the brand writes them: `Vue.js`, `Node.js`, `TypeScript
   - names a tool → `chips`
   - walks through N tools / services one by one → `tracker` to introduce them, a `stack` card per item, `tracker` with `checkAt` as the recap
   - compares two → `versus`
+- **Frame Break** (his name for it): the full frame shrinks into a small window, his whole head sits outside its top edge (the window starts at his neck), and diagrams draw in the space above. Use it when he explains how something works (a flow, an architecture, a before/after) and the picture needs more room than the band below his chin. Hold it for the whole explanation, 4 s or more, and at most twice in a film (the course theme is built on it and has its own rules: `course-theme.md`). The diagram draws on his words, one part at a time, and never touches his hair. This template is 9:16; for 16:9 use the course theme. Build: `references/hyperframes.md` §3.
   - says a number → `stat`
   - lists reasons → `list`
   - asks the audience a question → `card` with a badge
+  - explains how parts connect (a flow, an architecture) → Frame Break with a diagram
   - "not X but Y" → `retype`
   - a punchline or insult → `emoji` (`^_^ x_x o_o >‿<`, not `-_-`), beside the head
   - "think about it" → `nino thinking`
