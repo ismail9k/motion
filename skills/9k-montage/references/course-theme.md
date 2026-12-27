@@ -105,7 +105,7 @@ The window numbers fit the intro's camera position. For any other, export `fb` i
 
 | You see | Do |
 |---|---|
-| Smudges or bits of chair beside his ear or shoulder | They match the empty background, so `clean` in `course/birefnet.py` removes them. If some stay, the camera moved or that spot was never seen empty. |
+| Smudges or bits of chair beside his ear or shoulder | They match the empty background, so `clean` in `course/birefnet.py` removes them. If some stay, the camera moved or that spot was never seen empty. Slivers of headrest touching his temple or ear can also stay and flicker. Don't make `clean` stricter for them: that bit into his hair in another lesson. Trim them from the finished `head.webm` with a small script for that recording, by colour (his hair is redder than the headrest), and check the biggest frame-to-frame jumps by eye. |
 | A raised hand vanishes above the window | `clean` dropped it as a loose piece: lower the 800 px or the 22 colour distance in its `keep` line |
 | `content_overlap` on text you covered on purpose | `data-layout-allow-overlap` on that text |
 | Contrast or small-text warnings for pale captions and form labels | Expected: words start pale by design. Errors are not expected |
