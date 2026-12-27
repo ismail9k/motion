@@ -64,7 +64,14 @@ def clean(src,raw,out,top=None):
         # a solid bit of chair sticks out of the outline and matches the empty background
         q=cv2.copyMakeBorder(cv2.resize(core,None,fx=.25,fy=.25,interpolation=cv2.INTER_NEAREST),40,40,40,40,cv2.BORDER_REPLICATE)
         o=cv2.resize(cv2.morphologyEx(q,cv2.MORPH_OPEN,E(28))[40:-40,40:-40],(W,T),interpolation=cv2.INTER_LINEAR)
-        bg=cv2.morphologyEx(((core>0)&(o==0)&(d<22)).astype(np.uint8),cv2.MORPH_OPEN,E(3)); hit=int(bg.any())
+        bg=cv2.morphologyEx(((core>0)&(o==0)&(d<22)).astype(np.uint8),cv2.MORPH_OPEN,E(3))
+        k1,l1,s1,_=cv2.connectedComponentsWithStats(bg); bg=np.isin(l1,[c for c in range(1,k1) if s1[c,4]>150 or np.median(f[:T][l1==c])<80]).astype(np.uint8)   # a bright speck is skin, not chair
+        # a piece that is solid in this frame only and matches the background is a flash of chair
+        nb=cv2.dilate((np.maximum(a[max(i-1,0),:T],a[min(i+1,n-1),:T])>215).astype(np.uint8),E(6))
+        k2,l2,s2,_=cv2.connectedComponentsWithStats(cv2.morphologyEx(core&(1-nb),cv2.MORPH_OPEN,E(3)))
+        for c in range(1,k2):
+            if s2[c,4]>150 and np.median(d[l2==c])<22: bg|=((l2==c)|((cv2.dilate((l2==c).astype(np.uint8),E(30))&core)>0)&(d<22)).astype(np.uint8)
+        hit=int(bg.any())
         if hit: core=cv2.morphologyEx(core&(1-cv2.dilate(bg,E(6))),cv2.MORPH_OPEN,E(9))
         near=cv2.GaussianBlur(cv2.dilate(core,E(5))*255,(0,0),1.5)   # nothing survives far from the solid outline
         if len(keep)>1: near=np.maximum(near,cv2.dilate(np.isin(l,[c for c in keep if c!=big]).astype(np.uint8),E(20))*255)   # a moving hand keeps its blur
