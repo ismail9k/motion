@@ -2,7 +2,7 @@
 
 The look for every video of the Vibe Coder course (ما لا يسع الـ Vibe Coder جهله): its lessons, its intro, anything he calls "the course theme". He approved it on the course intro and locked the light version (Dec 2026).
 
-In one line: the full face makes a point, **Frame Break** explains it. He shrinks into a small window on the right with his head and shoulders out of its top edge (never the chair, Dec 2026), and a flat outlined diagram builds on a light page to the left, one part per spoken word.
+In one line: the full face makes a point, **Frame Break** explains it. He shrinks into a small window on the right with his head out of its top edge, and a flat outlined diagram builds on a light page to the left, one part per spoken word. The chair comes out with him: he tried a cutout without it (BiRefNet, Dec 2026) and went back, because leftover bits of chair flickered beside his head.
 
 `templates/course-theme/theme.mjs` holds the colours, fonts, measurements and drawings. Take values from it, never from memory.
 
@@ -25,15 +25,11 @@ From the montage root, after `ingest.mjs`:
 
 1. In `edit.json` set `"format": {"w": 1920, "h": 1080, "fps": 30}`, then the cut, then `node scripts/cut.mjs`. `captions`, `camera`, `graphics` and `audio` in that file are not used.
 2. `[ -d course ] || cp -R <skill>/templates/course-theme course`, and replace the text of the project's `CLAUDE.md` (it describes the dark 9:16 pipeline) with one line: "Course theme project: follow `<skill>/references/course-theme.md`."
-3. `bash course/course.sh stage`. It transcribes the cut and prepares the footage. Run it again after every new cut.
+3. `bash course/course.sh stage` in the background. It transcribes the cut, then cuts his head out of the whole film, the slowest step. Meanwhile, write the plan. Run it again after every new cut.
 4. Plan → gate, with `work/contact.png` (there is no overlay sheet). The beat table for this theme: time · words · layout (full face or Frame Break) · caption lines 1 and 2 · what the diagram shows. After the OK, replace the example in `course/film.mjs`; its comments explain each field.
-5. `bash course/course.sh cutout` in the background, once the `scenes` times in `film.mjs` are settled. It cuts him out with BiRefNet (`course/birefnet.py`, needs `uv`), only in the Frame Breaks: full face shows the plain footage, so those frames are skipped. It is the slowest step, about 1 s a frame, so around 45 minutes for a minute and a half of Frame Break.
-   - Run one at a time: two fill his Mac's 48 GB and are no faster together.
-   - If it stops, or the times of a Frame Break change, run it again: it only does the frames it doesn't have yet. `build` refuses a Frame Break that has no cutout.
-   - It keeps `work/matte.gray` (2 MB for each frame it did) for that. Delete the file once he approves the video.
-6. `bash course/course.sh build`, then look: `cd studio && node ~/.claude/skills/hyperframes/scripts/plugin-cli.mjs snapshot --at 2,20.3,24 --no-end`. Take one still per caption, plus the start and end of every shrink.
-7. `bash course/course.sh render` → `out/final-1920x1080.mp4`.
-8. `bash course/course.sh finish` → `out/lesson.mp4`, with the opener and the section transitions (below). Critique that file as in craft §7, then deliver it. A lesson is delivered as `cN-lNN.mp4` beside its source, such as `c1-l01.mp4`.
+5. `bash course/course.sh build`, then look: `cd studio && node ~/.claude/skills/hyperframes/scripts/plugin-cli.mjs snapshot --at 2,20.3,24 --no-end`. Take one still per caption, plus the start and end of every shrink.
+6. `bash course/course.sh render` → `out/final-1920x1080.mp4`.
+7. `bash course/course.sh finish` → `out/lesson.mp4`, with the opener and the section transitions (below). Critique that file as in craft §7, then deliver it. A lesson is delivered as `cN-lNN.mp4` beside its source, such as `c1-l01.mp4`.
 
 Times in `film.mjs` are seconds of the cut. Read them from `work/words.film.txt`, not `words.cut.json` or `transcript.cut.md`, which drift around cuts. Its spelling still has mishearings: compare it with the script, and ask him at the gate about any name or number you can't confirm. If the cut changes, every later time moves.
 
@@ -105,7 +101,6 @@ The window numbers fit the intro's camera position. For any other, export `fb` i
 
 | You see | Do |
 |---|---|
-| Smudges or bits of chair beside his ear or shoulder | They match the empty background, so `clean` in `course/birefnet.py` removes them. If some stay, the camera moved or that spot was never seen empty. Slivers of headrest touching his temple or ear can also stay and flicker. Don't make `clean` stricter for them: that bit into his hair in another lesson. Trim them from the finished `head.webm` with a small script for that recording, by colour (his hair is redder than the headrest), and check the biggest frame-to-frame jumps by eye. |
-| A raised hand vanishes above the window | `clean` dropped it as a loose piece: lower the 800 px or the 22 colour distance in its `keep` line |
+| The chair flickers beside his head | `python3 course/fix-matte.py X0 Y0 X1 Y1`, with a box around that part of the chair |
 | `content_overlap` on text you covered on purpose | `data-layout-allow-overlap` on that text |
 | Contrast or small-text warnings for pale captions and form labels | Expected: words start pale by design. Errors are not expected |

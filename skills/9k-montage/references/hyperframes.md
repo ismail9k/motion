@@ -43,8 +43,8 @@ He asked for **more visuals instead of text**. Text and typing cards read as sub
 - Status colours on dark: success `#72DA9A`, warning `#F4C871`, error `#F39191` (9k-motion brand.md). Never use them on the green band.
 - Before drawing a named thing by hand, look in the registry: `npx hyperframes catalog --json`. Install a block into a scratch project to read it (`hyperframes add <name> --dir <scratch>`). Useful ones: `number-wheel` (spin double, so zeros roll too), `count-up`, `mk-usage-arc`, `success-check`, `icon-morph-beat`, `confetti`, `code-terminal-run`.
 - **Frame Break** (`templates/hf-scenes/frame-break.html`): his whole head sits outside a small window while a diagram draws above it. It is pasted into the host `index.html`, not loaded as a sub-composition, because it holds the footage clip. The steps are in its header. Things to know:
-  - The window starts at his chin or neck, never across his face: he wants the whole head out (Dec 2026). It shows the untouched footage; the cutout shows only above its top edge, inside an ellipse that follows his head. The chair is never part of the cutout.
-  - Cut out only the seconds of the beat: `birefnet.py` takes about 1 s a frame. It replaced `remove-background`, which kept the chair and blurred his outline (Dec 2026).
+  - The window starts at his chin or neck, never across his face: he wants the whole head out (Dec 2026). It shows the untouched footage; the cutout shows only above its top edge, inside an ellipse that follows his head, because the matte keeps parts of the chair.
+  - Cut out only the seconds of the beat: `remove-background` runs at about 12 fps on his Mac.
   - The camera pushes on that stretch go away; set `--from` to the scale of the clips around it, or the framing jumps at the cut.
   - Captions stay at 0.72 H, over his chest in the window.
   - Snapshot the first and last frame of the beat, then every ~0.3 s in between: hair or an ear fading out means `HEAD` needs a keyframe there.

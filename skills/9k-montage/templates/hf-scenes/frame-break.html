@@ -5,11 +5,10 @@
   1. Split the footage clip at the start and end of the beat (T, D). Move the middle piece into #fb-box as #fb-src.
   2. Cut the same seconds out of the footage (M = its data-media-start) and remove the background, from studio/:
        ffmpeg -ss M -t D -i assets/footage.mp4 -an -c:v libx264 -crf 12 -pix_fmt yuv420p ../work/fb-src.mp4
-       B=<skill>/templates/course-theme/birefnet.py   (about 1 s a frame)
-       uv run --no-project $B matte ../work/fb-src.mp4 ../work/fb.gray
-       uv run --no-project $B clean ../work/fb-src.mp4 ../work/fb.gray assets/fb-cut.webm; rm ../work/fb.gray
+       npx hyperframes@0.9.23 remove-background ../work/fb-src.mp4 -o assets/fb-cut.webm --quality best
   3. Set the numbers marked SET, in SOURCE pixels, read off stills. --t sits at his chin or neck, so the whole head is
-     out of the window. The ellipse fits his head, ears included, and follows it: the cutout only shows inside it.
+     out of the window. The ellipse fits his head, ears included, and follows it: the cutout only shows inside it, so
+     the parts of the chair that the cutout keeps stay hidden.
      Read the head's centre every ~0.5 s and at each lean, and write HEAD.
   4. The diagram is a normal graphic on track 1, inside y 200-690, clear of his hair.
 -->

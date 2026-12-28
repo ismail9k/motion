@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # The course theme build. Run from the montage root, after scripts/cut.mjs:
-#   bash course/course.sh stage    word times of the cut (work/words.film.txt), then footage and fonts into studio/ (again after
-#                                  every new cut)
-#   bash course/course.sh cutout   cuts him out in the Frame Breaks of film.mjs (slow: about 1 s a frame; again after changing their times)
+#   bash course/course.sh stage    word times of the cut (work/words.film.txt), then footage, fonts and the head cutout into
+#                                  studio/ (slow; again after every new cut)
 #   bash course/course.sh build    film.mjs -> studio/, then the HyperFrames check
 #   bash course/course.sh render   build + out/final-1920x1080.mp4
 #   bash course/course.sh finish   opener + section transitions with their sounds -> out/lesson.mp4
 set -euo pipefail
 [ -f edit.json ] && [ -d course ] || { echo "run from the montage root"; exit 1; }
-HF="$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs"
+HF="$HOME/.claude/skills/hyperframes/scripts/plugin-cli.mjs"; ROOT="$PWD"
 case "${1:-}" in
 stage)
   [ -f work/cut.mov ] || { echo "no work/cut.mov: run node scripts/cut.mjs first"; exit 1; }
@@ -28,22 +27,12 @@ stage)
     cp "node_modules/@fontsource/ibm-plex-$f-normal.woff2" studio/assets/fonts/; done
   ffmpeg -y -v error -i work/cut.mov -vf "scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,format=yuv420p" -r 30 \
     -c:v libx264 -crf 14 -preset veryfast -g 30 -c:a aac -b:a 256k -movflags +faststart studio/assets/footage.mp4
-  rm -f work/matte.gray work/cutout.txt studio/assets/head.webm ;;   # they belong to the old cut
-cutout)
-  [ -f studio/assets/footage.mp4 ] || { echo "no footage: run bash course/course.sh stage first"; exit 1; }
-  R="$(node --input-type=module -e 'const {scenes}=await import(process.cwd()+"/course/film.mjs");console.log(scenes.map((s)=>s.from+"-"+s.to).join(","))')"
-  [ -n "$R" ] || { echo "film.mjs has no scenes, so there is nothing to cut out"; exit 1; }
-  rm -f work/cutout.txt
-  uv run --no-project course/birefnet.py matte studio/assets/footage.mp4 work/matte.gray "$R"   # keeps finished frames: moved times only add the new ones
-  uv run --no-project course/birefnet.py clean studio/assets/footage.mp4 work/matte.gray studio/assets/head.webm 700
-  echo "$R" > work/cutout.txt ;;
+  node "$HF" remove-background studio/assets/footage.mp4 -o "$ROOT/studio/assets/head.webm" --quality best ;;
 build|render)
-  [ -f studio/assets/head.webm ] || { echo "no head cutout: run bash course/course.sh cutout first"; exit 1; }
-  node --input-type=module -e 'import {readFileSync} from "node:fs";const {scenes}=await import(process.cwd()+"/course/film.mjs"),R=readFileSync("work/cutout.txt","utf8").trim().split(",").map((r)=>r.split("-").map(Number));
-    const bad=scenes.filter((s)=>!R.some(([a,b])=>s.from>=a-.05&&s.to<=b+.05));if(bad.length){console.error("no cutout for "+bad.map((s)=>s.id+" "+s.from+"-"+s.to).join(", ")+": run bash course/course.sh cutout");process.exit(1)}'
+  [ -f studio/assets/head.webm ] || { echo "no head cutout: run bash course/course.sh stage first"; exit 1; }
   node course/build.mjs light
   (cd studio && node "$HF" check --at "$(cat ../work/check-at.txt)")
   [ "$1" = build ] || (cd studio && PRODUCER_BROWSER_GPU_MODE=hardware node "$HF" render -o ../out/final-1920x1080.mp4 --quality high) ;;
 finish) node course/finish.mjs ;;
-*) sed -n 2,8p "$0"; exit 1 ;;
+*) sed -n 2,7p "$0"; exit 1 ;;
 esac

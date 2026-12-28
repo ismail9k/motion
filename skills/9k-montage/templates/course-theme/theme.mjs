@@ -6,7 +6,7 @@ const ff = (fam, file, w, r = '') => `@font-face{font-family:"${fam}";src:url("a
 export const fonts = [600, 700].map((w) => ff('IBM Plex Sans', 'ibm-plex-sans-latin', w) + ff('IBM Plex Sans Arabic', 'ibm-plex-sans-arabic-arabic', w, ';unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF')).join('') + ff('IBM Plex Mono', 'ibm-plex-mono-latin', 700);
 export const FONT = `"IBM Plex Sans","IBM Plex Sans Arabic",sans-serif`;
 
-// Frame Break, 16:9. Source rect l,t,w,h goes to scale s at x,y; only he comes out of the top edge; the chair stays inside the window.
+// Frame Break, 16:9. Source rect l,t,w,h goes to scale s at x,y; his head and chair stay outside the top edge.
 export const FB = { l: 400, t: 610, w: 960, h: 470, s: 0.78, x: 1091, y: 634, in: 0.6, out: 0.5 };
 // Page: words sit above his head on the right, the picture owns the left (x 80-1030, y 90-1000).
 export const PAGE = { capRight: 80, capTop: 84, capW: 760 };
